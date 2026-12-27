@@ -128,7 +128,11 @@ impl RenderOnce for Card {
                             .path(icon.path())
                             .flex_none()
                             .size(theme::icon())
-                            .text_color(theme::text_muted()),
+                            .text_color(if theme::apple_style() {
+                                theme::apple_icon_color(icon)
+                            } else {
+                                theme::text_muted()
+                            }),
                     )
                     .child(
                         div()

@@ -346,6 +346,11 @@ pub(super) fn two_controls(
 
 /// Icon centered in the fixed icon column.
 pub(in crate::workspace) fn row_icon(icon: Icon, color: gpui::Rgba) -> gpui::Div {
+    let tint = if theme::apple_style() {
+        theme::apple_icon_color(icon)
+    } else {
+        color
+    };
     div()
         .w(icon_col())
         .flex_none()
@@ -356,7 +361,7 @@ pub(in crate::workspace) fn row_icon(icon: Icon, color: gpui::Rgba) -> gpui::Div
                 .path(icon.path())
                 .flex_none()
                 .size(theme::icon())
-                .text_color(color),
+                .text_color(tint),
         )
 }
 

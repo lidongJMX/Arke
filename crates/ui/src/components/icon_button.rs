@@ -207,15 +207,27 @@ impl IconButton {
         let group = enabled.then(|| SharedString::from(format!("icon-button-{selector}")));
         let lit = if danger {
             theme::danger()
+        } else if theme::apple_style() {
+            theme::apple_icon_color(icon)
         } else {
             theme::text()
         };
         let color = if disabled {
             theme::text_disabled()
         } else if selected {
-            theme::text()
+            if theme::apple_style() {
+                theme::apple_icon_color(icon)
+            } else {
+                theme::text()
+            }
         } else {
-            icon_color.unwrap_or_else(theme::text_muted)
+            icon_color.unwrap_or_else(|| {
+                if theme::apple_style() {
+                    theme::apple_icon_color(icon)
+                } else {
+                    theme::text_muted()
+                }
+            })
         };
         let mut el = div()
             .id(id)

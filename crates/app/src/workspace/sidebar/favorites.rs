@@ -563,7 +563,11 @@ impl Sidebar {
                             .path(bin_icon.path())
                             .size(theme::icon())
                             .flex_none()
-                            .text_color(theme::text_muted()),
+                            .text_color(if theme::apple_style() {
+                                theme::apple_icon_color(bin_icon)
+                            } else {
+                                theme::text_muted()
+                            }),
                     ),
             )
             .child(

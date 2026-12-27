@@ -1527,7 +1527,11 @@ impl Workspace {
                         .text_color(if deletes(&action) {
                             theme::danger()
                         } else if enabled {
-                            theme::text_muted()
+                            if theme::apple_style() {
+                                theme::apple_icon_color(glyph)
+                            } else {
+                                theme::text_muted()
+                            }
                         } else {
                             theme::text_disabled()
                         })

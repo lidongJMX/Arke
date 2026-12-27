@@ -19,12 +19,12 @@ jobs:
         with:
           shared-key: arke-apple-release-x64
       - name: Build release binaries
-        run: cargo build --release --locked --bins
+        run: cargo build --release --locked -p arke-app --bin arke
       - name: Stage executables
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Get-ChildItem target/release -Filter "*.exe" | ForEach-Object { Copy-Item $_.FullName dist/ -Force }
+          Copy-Item target/release/arke.exe dist/arke.exe -Force
           Get-ChildItem dist | Format-Table Name, Length -AutoSize
       - name: Upload Windows executables
         uses: actions/upload-artifact@v4

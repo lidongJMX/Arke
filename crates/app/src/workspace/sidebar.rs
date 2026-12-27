@@ -1064,7 +1064,11 @@ pub(super) fn page_visual(icon: Icon) -> AnyElement {
         .path(icon.path())
         .size(theme::icon())
         .flex_none()
-        .text_color(theme::text_muted())
+        .text_color(if theme::apple_style() {
+            theme::apple_icon_color(icon)
+        } else {
+            theme::text_muted()
+        })
         .into_any_element()
 }
 

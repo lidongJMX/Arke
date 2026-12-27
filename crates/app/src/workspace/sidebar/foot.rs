@@ -1086,7 +1086,9 @@ fn sized(icon: Icon, size: Pixels, lit: bool) -> AnyElement {
         .path(icon.path())
         .size(size)
         .flex_none()
-        .text_color(if lit {
+        .text_color(if theme::apple_style() {
+            theme::apple_icon_color(icon)
+        } else if lit {
             theme::text()
         } else {
             theme::text_muted()

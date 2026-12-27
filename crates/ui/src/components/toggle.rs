@@ -134,6 +134,8 @@ impl Toggle {
                     .size(theme::icon())
                     .text_color(if disabled {
                         theme::text_disabled()
+                    } else if theme::apple_style() {
+                        theme::apple_icon_color(icon)
                     } else if on {
                         theme::text()
                     } else {

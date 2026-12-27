@@ -292,12 +292,17 @@ impl Button {
                     })
             })
             .children(icon.map(|icon| {
+                let ic = if enabled && !style.filled() && theme::apple_style() {
+                    theme::apple_icon_color(icon)
+                } else {
+                    look.icon_color
+                };
                 svg()
                     .path(icon.path())
                     .flex_none()
                     .size(look.icon_size)
-                    .text_color(look.icon_color)
-                    .when_some(group.filter(|_| enabled && !style.filled()), |s, group| {
+                    .text_color(ic)
+                    .when_some(group.filter(|_| enabled && !style.filled() && !theme::apple_style()), |s, group| {
                         s.group_hover(group, move |s| s.text_color(look.hover_text))
                     })
             }))
