@@ -131,6 +131,9 @@ pub(crate) fn action_name(
 /// file manager there writes keys after them. Chinese, Japanese and Korean write every key that
 /// way and keep it.
 fn hides_trailing_key(access: Access, cues: Cues, locale: &str) -> bool {
+    if theme::apple_style() && !cues.shown() {
+        return true;
+    }
     cfg!(not(windows))
         && access.at.is_none()
         && !cues.shown()
@@ -506,7 +509,7 @@ impl Explorer {
             .bg(theme::overlay())
             .shadow(theme::elev_menu())
             .ui_font()
-            .text_size(theme::fs_14())
+            .text_size(theme::menu_font_size())
             .text_color(theme::text())
             .relative()
             .child(
@@ -566,10 +569,12 @@ impl Explorer {
                 svg()
                     .path(glyph.path())
                     .size(theme::icon())
-                    .text_color(if enabled {
-                        theme::text()
-                    } else {
+                    .text_color(if !enabled {
                         theme::text_disabled()
+                    } else if theme::apple_style() {
+                        theme::apple_icon_color(glyph)
+                    } else {
+                        theme::text()
                     })
             }))
             .children(button_key(access, menu.cues).map(|key| key_badge(key, enabled, command)))
@@ -617,12 +622,23 @@ impl Explorer {
                     .flex_col()
                     .items_center()
                     .gap(theme::s_4())
-                    .rounded(theme::r_8())
+                    .rounded(theme::menu_row_radius())
                     .text_size(theme::fs_12())
                     .when(enabled, |d| {
+                        let danger_btn = theme::apple_style()
+                            && matches!(
+                                command,
+                                MenuCommand::Delete | MenuCommand::DeleteForever
+                            );
                         d.cursor_pointer()
                             .text_color(theme::text_muted())
-                            .hover(|s| s.bg(theme::wash()).text_color(theme::text()))
+                            .hover(move |s| {
+                                if danger_btn {
+                                    s.bg(theme::danger()).text_color(theme::on_signal())
+                                } else {
+                                    s.bg(theme::wash()).text_color(theme::text())
+                                }
+                            })
                             .on_click(crate::popup::listener_in(
                                 menu.owner,
                                 cx,
@@ -839,9 +855,10 @@ impl Explorer {
         let key = level * LEVEL_STRIDE + ix;
         let geometry = Rc::clone(&menu.geometry);
         let popups = menu.group.clone();
+        let apple_lit = enabled && highlighted && theme::apple_style();
         let mark = marks.then(|| match tag {
             Some(color) => mark_box().child(tag_mark(color, theme::scaled_px(9.))),
-            None => row_mark(icon, glyph, checked),
+            None => row_mark(icon, glyph, checked, apple_lit, enabled),
         });
         let end = (tag.is_some() && checked).then(check);
         let has = super::tags::is_tags(entry).then(|| menu.tag_colors());
@@ -872,7 +889,6 @@ impl Explorer {
                 cx,
             )
         });
-        let apple_lit = enabled && highlighted && theme::apple_style();
         div()
             .id(("menu-item", key))
             .debug_selector(move || format!("menu-row-{level}-{ix}"))
@@ -887,7 +903,7 @@ impl Explorer {
             .when_some(shortcut, gpui::StatefulInteractiveElement::aria_keyshortcuts)
             .group(group)
             .relative()
-            .h(theme::h_ctl_sm() + theme::s_4())
+            .h(theme::menu_row_height())
             .mx(theme::s_4())
             .px(theme::s_8())
             .flex()
@@ -988,7 +1004,9 @@ impl Explorer {
             .children(end)
             .children(has)
             // Chevron points left when the submenu opens to the left.
-            .when(submenu, |d| d.child(submenu_chevron(chevron_left)))
+            .when(submenu, |d| {
+                d.child(submenu_chevron_colored(chevron_left, apple_lit))
+            })
             .into_any_element()
     }
 }
@@ -1158,16 +1176,43 @@ impl RowParts {
 
 /// Icon or check mark on the left of a row. If any row in a level has one, the whole level reserves
 /// the space.
-fn row_mark(icon: Option<MenuIcon>, glyph: Option<Icon>, checked: bool) -> gpui::Div {
+fn row_mark(
+    icon: Option<MenuIcon>,
+    glyph: Option<Icon>,
+    checked: bool,
+    apple_lit: bool,
+    enabled: bool,
+) -> gpui::Div {
     mark_box()
         .children(icon.map(|icon| img(icon.shown()).size(theme::icon())))
         .children(glyph.filter(|_| !checked).map(|glyph| {
+            let color = if apple_lit {
+                theme::on_signal()
+            } else if !enabled {
+                theme::text_disabled()
+            } else if theme::apple_style() {
+                theme::apple_icon_color(glyph)
+            } else {
+                theme::text_muted()
+            };
             svg()
                 .path(glyph.path())
                 .size(theme::icon())
-                .text_color(theme::text_muted())
+                .text_color(color)
         }))
-        .when(checked, |d| d.child(check()))
+        .when(checked, |d| {
+            d.child(
+                svg()
+                    .path(Icon::Check.path())
+                    .flex_none()
+                    .size(theme::icon())
+                    .text_color(if apple_lit {
+                        theme::on_signal()
+                    } else {
+                        theme::text_muted()
+                    }),
+            )
+        })
 }
 
 /// The room for a row's icon, bookmark or check.
@@ -1190,11 +1235,19 @@ fn check() -> gpui::Svg {
 
 /// Chevron at the right of submenu rows; points left when the submenu opens to the left.
 pub(crate) fn submenu_chevron(left: bool) -> impl IntoElement {
+    submenu_chevron_colored(left, false)
+}
+
+fn submenu_chevron_colored(left: bool, apple_lit: bool) -> impl IntoElement {
     svg()
         .path(Icon::ChevronRight.path())
         .size(theme::icon())
         .flex_none()
-        .text_color(theme::text_subtle())
+        .text_color(if apple_lit {
+            theme::on_signal()
+        } else {
+            theme::text_subtle()
+        })
         .when(left, |svg| {
             svg.with_transformation(gpui::Transformation::rotate(gpui::radians(
                 std::f32::consts::PI,

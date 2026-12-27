@@ -215,7 +215,11 @@ impl MenuRow {
                 shortcut.clone(),
                 StatefulInteractiveElement::aria_keyshortcuts,
             )
-            .h(theme::h_ctl_md())
+            .h(if theme::apple_style() {
+                theme::menu_row_height()
+            } else {
+                theme::h_ctl_md()
+            })
             .mx(theme::menu_inset())
             .px(theme::s_8())
             .flex()
@@ -223,6 +227,7 @@ impl MenuRow {
             .items_center()
             .gap(theme::s_8())
             .rounded(theme::menu_row_radius())
+            .when(theme::apple_style(), |d| d.text_size(theme::menu_font_size()))
             // A disabled row is grey even when it would delete: it can't.
             .when(disabled, |d| d.text_color(theme::text_disabled()))
             .when(apple_lit, |d| d.text_color(theme::on_signal()))
@@ -315,13 +320,18 @@ fn quieter(color: gpui::Rgba, enabled: bool) -> gpui::Rgba {
 
 /// An icon in the mark column.
 fn mark_glyph(icon: Icon, enabled: bool, apple_lit: bool) -> gpui::Svg {
+    let base = if theme::apple_style() {
+        theme::apple_icon_color(icon)
+    } else {
+        theme::text_muted()
+    };
     svg()
         .path(icon.path())
         .size(theme::icon())
         .text_color(if apple_lit {
             theme::on_signal()
         } else {
-            quieter(theme::text_muted(), enabled)
+            quieter(base, enabled)
         })
 }
 

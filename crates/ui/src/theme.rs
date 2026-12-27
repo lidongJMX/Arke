@@ -1616,12 +1616,57 @@ pub fn menu_row_radius() -> Pixels {
     }
 }
 
+/// Height of a menu row: compact macOS height (25 px) in Apple style, standard otherwise.
+pub fn menu_row_height() -> Pixels {
+    if apple_style() {
+        scaled_px(25.)
+    } else {
+        h_ctl_sm() + s_4()
+    }
+}
+
+/// Font size inside context and popup menus: 13 px in Apple style, 14 px otherwise.
+pub fn menu_font_size() -> Pixels {
+    if apple_style() { fs_13() } else { fs_14() }
+}
+
 /// Horizontal inset of a menu separator: wider (10 px) in Apple style, standard (`s_8`) otherwise.
 pub fn menu_separator_inset() -> Pixels {
     if apple_style() {
         scaled_px(10.)
     } else {
         s_8()
+    }
+}
+
+/// Clean single-color Kubai/Apple icon tint by semantic category (light / dark tuned).
+pub fn apple_icon_color(icon: Icon) -> Rgba {
+    let dark = is_dark();
+    let pick = |light_hex: u32, dark_hex: u32| hex(if dark { dark_hex } else { light_hex });
+    match icon {
+        Icon::Trash | Icon::TrashFull | Icon::Close | Icon::CloudError | Icon::Unconnected => {
+            pick(0xff3b30, 0xff453a)
+        }
+        Icon::Plus | Icon::FolderPlus | Icon::Check | Icon::Settings | Icon::CloudLocal
+        | Icon::FtSheet | Icon::Power | Icon::Phone => pick(0x28cd41, 0x32d74b),
+        Icon::Terminal | Icon::Zip | Icon::FtArchive | Icon::Bolt | Icon::Lock | Icon::Warning
+        | Icon::Sun | Icon::Update | Icon::Restore | Icon::Undo | Icon::Redo => {
+            pick(0xff9500, 0xff9f0a)
+        }
+        Icon::Tag | Icon::Pin | Icon::Accent | Icon::Brush | Icon::Theme | Icon::Font
+        | Icon::KfMusic | Icon::Shelf | Icon::Tray | Icon::Rename => pick(0xaf52de, 0xbf5af2),
+        Icon::Camera | Icon::Image | Icon::KfPictures | Icon::KfVideos | Icon::Calendar
+        | Icon::Dimensions => pick(0xff2d55, 0xff375f),
+        Icon::Cut | Icon::Copy | Icon::CopyPath | Icon::Paste | Icon::Link | Icon::Search
+        | Icon::Subfolders | Icon::Lens | Icon::Feedback | Icon::FileExt | Icon::FtSlides
+        | Icon::Volume | Icon::Pause | Icon::Fullscreen | Icon::FullscreenExit | Icon::More
+        | Icon::Menu | Icon::Grip => pick(0x00a3a3, 0x40c8e0),
+        Icon::TabNew | Icon::TabOpen | Icon::TabsSide | Icon::TabsTop | Icon::Split
+        | Icon::Window | Icon::WindowStart | Icon::Workspaces | Icon::Compare | Icon::Sidebar
+        | Icon::ViewList | Icon::ViewGrid | Icon::ViewColumns | Icon::ViewPhotos
+        | Icon::ViewFlow | Icon::Density | Icon::Sort | Icon::External | Icon::OpenWith
+        | Icon::Preview => pick(0x5856d6, 0x7d7aff),
+        _ => pick(0x007aff, 0x0a84ff),
     }
 }
 
