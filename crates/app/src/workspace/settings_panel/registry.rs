@@ -596,6 +596,14 @@ pub(super) static ROWS: &[Row] = &[
         &s.dark_shade
     ))),
     Row::new(
+        (P::Appearance, G::Colors, 25),
+        "apple-style",
+        "settings.apple_style",
+        appearance::apple_style,
+    )
+    .words(&["apple", "macos", "finder", "menu"])
+    .holds(on_off!(apple_style)),
+    Row::new(
         (P::Appearance, G::Colors, 30),
         "accent",
         "settings.accent",

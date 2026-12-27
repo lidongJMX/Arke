@@ -1,0 +1,35 @@
+name: Build Windows exe (Apple style)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "apple-style"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: arke-apple-release-x64
+      - name: Build release binaries
+        run: cargo build --release --locked --bins
+      - name: Stage executables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Get-ChildItem target/release -Filter "*.exe" | ForEach-Object { Copy-Item $_.FullName dist/ -Force }
+          Get-ChildItem dist | Format-Table Name, Length -AutoSize
+      - name: Upload Windows executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: arke-apple-x64
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14

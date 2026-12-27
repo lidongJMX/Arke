@@ -60,6 +60,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         theme::set_dark(dark);
         window.refresh();
     }
+    theme::set_apple_style(look.apple_style);
     theme::set_dark_style(dark_style(look.dark_shade));
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);

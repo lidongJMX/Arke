@@ -1171,6 +1171,8 @@ pub(crate) struct Settings {
     pub(crate) theme: ThemeMode,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
+    /// Apple-style theme (macOS palettes, diffused shadows, solid-accent menu highlights).
+    pub(crate) apple_style: bool,
     /// Whose icons files, folders and drives have.
     pub(crate) file_icons: FileIcons,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
@@ -1561,6 +1563,7 @@ impl Default for Settings {
             tint: Tint::default(),
             material: Material::default(),
             dark_shade: DarkShade::default(),
+            apple_style: false,
             file_icons: FileIcons::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,

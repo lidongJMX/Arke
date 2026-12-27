@@ -832,7 +832,7 @@ impl Explorer {
                 .role(gpui::Role::Splitter)
                 .h(px(1.))
                 .my(theme::s_4())
-                .mx(theme::s_8())
+                .mx(theme::menu_separator_inset())
                 .bg(theme::line())
                 .into_any_element();
         };
@@ -872,6 +872,7 @@ impl Explorer {
                 cx,
             )
         });
+        let apple_lit = enabled && highlighted && theme::apple_style();
         div()
             .id(("menu-item", key))
             .debug_selector(move || format!("menu-row-{level}-{ix}"))
@@ -892,7 +893,7 @@ impl Explorer {
             .flex()
             .items_center()
             .gap(theme::s_8())
-            .rounded(theme::r_8())
+            .rounded(theme::menu_row_radius())
             .when(submenu, |d| {
                 d.child(
                     canvas(
@@ -913,11 +914,24 @@ impl Explorer {
             .when(!enabled && !danger, |d| {
                 d.text_color(theme::text_disabled())
             })
-            .when(danger, |d| d.text_color(theme::danger()))
+            .when(apple_lit, |d| d.text_color(theme::on_signal()))
+            .when(danger && !apple_lit, |d| d.text_color(theme::danger()))
             .when(enabled, |d| {
                 d.cursor_pointer()
-                    .when(highlighted, |d| d.bg(theme::wash_strong()))
-                    .hover(|s| s.bg(theme::wash()))
+                    .when(highlighted, |d| {
+                        if theme::apple_style() {
+                            d.bg(theme::signal())
+                        } else {
+                            d.bg(theme::wash_strong())
+                        }
+                    })
+                    .hover(|s| {
+                        if theme::apple_style() {
+                            s.bg(theme::signal()).text_color(theme::on_signal())
+                        } else {
+                            s.bg(theme::wash())
+                        }
+                    })
                     .on_click(crate::popup::listener_in(
                         menu.owner,
                         cx,
@@ -963,7 +977,11 @@ impl Explorer {
                     .flex_none()
                     .pl(theme::s_16())
                     .text_size(theme::fs_12())
-                    .text_color(theme::text_subtle())
+                    .text_color(if apple_lit {
+                        theme::on_signal()
+                    } else {
+                        theme::text_subtle()
+                    })
                     .child(s)
             }))
             .children(pin_button)

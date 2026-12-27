@@ -20,7 +20,7 @@ use rust_i18n::t;
 
 use super::rows::{
     OptionFont, Ui, card, choice, choice_with, expander, readable, row, row_over, set, sub_row,
-    sub_row_with, text_button,
+    sub_row_with, switch, text_button,
 };
 use super::tiles::{Held, THEME_TILE, mode_tiles, pick, radio_group, swatch, swatch_size};
 use super::{Browse, Page, SettingsEvent, SettingsPanel};
@@ -48,7 +48,21 @@ pub(super) const CUSTOM: &str = "accent-custom";
 pub(super) fn custom_accent(accent: Accent) -> bool {
     matches!(
         accent,
-        Accent::Color(color) if !theme::ACCENT_PRESETS.iter().any(|&(_, preset)| preset == color)
+        Accent::Color(color)
+            if !theme::ACCENT_PRESETS.iter().any(|&(_, preset)| preset == color)
+                && !theme::APPLE_ACCENT_PRESETS.iter().any(|&(_, preset)| preset == color)
+    )
+}
+
+/// Toggle for Apple-style theme (macOS palettes, diffused shadows, solid-accent menu highlights).
+pub(super) fn apple_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Theme,
+        t!("settings.apple_style"),
+        Some(t!("settings.apple_style_desc")),
+        switch("apple-style", p.s.apple_style, |st| {
+            st.apple_style = !st.apple_style;
+        }),
     )
 }
 
@@ -184,8 +198,9 @@ pub(super) fn tint_options(current: Tint) -> Vec<(Tint, Cow<'static, str>)> {
         (Tint::White, t!("tint.white")),
     ];
     options.extend(
-        theme::ACCENT_PRESETS
+        theme::APPLE_ACCENT_PRESETS
             .iter()
+            .chain(theme::ACCENT_PRESETS.iter())
             .map(|&(name, color)| (Tint::Color(color), accent_name(name))),
     );
     if let Tint::Color(color) = current
@@ -370,8 +385,9 @@ pub(super) fn accent_label(accent: Accent) -> String {
 }
 
 fn color_label(color: u32) -> String {
-    theme::ACCENT_PRESETS
+    theme::APPLE_ACCENT_PRESETS
         .iter()
+        .chain(theme::ACCENT_PRESETS.iter())
         .find(|&&(_, preset)| preset == color)
         .map_or_else(
             || Accent::hex(color),
@@ -401,7 +417,12 @@ fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         Accent::Arke,
         theme::accent_default().into(),
     )];
-    options.extend(theme::ACCENT_PRESETS.iter().map(|&(name, color)| {
+    let presets: &[(&str, u32)] = if p.s.apple_style {
+        &theme::APPLE_ACCENT_PRESETS
+    } else {
+        &theme::ACCENT_PRESETS
+    };
+    options.extend(presets.iter().map(|&(name, color)| {
         (
             accent_name(name).into_owned(),
             Accent::Color(color),
@@ -900,6 +921,13 @@ fn set_backdrop_opacity(value: u8, cx: &mut App) {
 /// Swatch name, shown as the hover tooltip.
 fn accent_name(name: &str) -> Cow<'static, str> {
     match name {
+        "apple_blue" => t!("accent.apple_blue"),
+        "apple_purple" => t!("accent.apple_purple"),
+        "apple_pink" => t!("accent.apple_pink"),
+        "apple_orange" => t!("accent.apple_orange"),
+        "apple_green" => t!("accent.apple_green"),
+        "apple_teal" => t!("accent.apple_teal"),
+        "apple_graphite" => t!("accent.apple_graphite"),
         "blue" => t!("accent.blue"),
         "indigo" => t!("accent.indigo"),
         "purple" => t!("accent.purple"),

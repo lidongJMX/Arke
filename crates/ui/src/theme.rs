@@ -921,6 +921,34 @@ pub(crate) const LIGHT: Palette = Palette {
     kind_c: 0.15,
 };
 
+/// Apple-style light palette modeled on macOS Finder: cool light-gray chrome, pure white paper,
+/// softly elevated menus, and System Blue as the default accent.
+pub(crate) const APPLE_LIGHT: Palette = Palette {
+    ground: hex(0xececee),
+    surface: hex(0xffffff),
+    overlay: hex(0xf6f6f8),
+    ink: hex(0x1d1d1f),
+    signal: hex(0x007aff),
+    danger: hex(0xff3b30),
+    danger_surface: hex(0xffe5e4),
+    synced: hex(0x34c759),
+    diff_unique: hex(0x007aff),
+    diff_changed: hex(0xff9500),
+    on_signal: hex(0xffffff),
+    veil: hex(0x000000),
+    a_muted: 0.72,
+    a_subtle: 0.54,
+    a_disabled: 0.32,
+    a_line: 0.08,
+    a_line_strong: 0.16,
+    a_wash: 0.05,
+    a_wash_strong: 0.09,
+    a_signal_wash: 0.14,
+    a_selected: 0.16,
+    a_fill_disabled: 0.10,
+    ..LIGHT
+};
+
 /// Dark: a near-black ground with small steps up for paper and floating layers, and text well
 /// below white (like Linear), so the window stays calm and only what matters is bright. The text
 /// roles still meet their targets. Contrast on surface/ground: muted 7.2/7.6, subtle 4.6/4.8,
@@ -996,6 +1024,34 @@ pub(crate) const PURE: Palette = Palette {
     ..DARK
 };
 
+/// Apple-style dark palette modeled on macOS Finder: calm graphite layers with elevated menus
+/// and bright System Blue accents.
+pub(crate) const APPLE_DARK: Palette = Palette {
+    ground: hex(0x1e1e20),
+    surface: hex(0x262629),
+    overlay: hex(0x2c2c2e),
+    ink: hex(0xf5f5f7),
+    signal: hex(0x0a84ff),
+    danger: hex(0xff453a),
+    danger_surface: hex(0x3a1f1e),
+    synced: hex(0x30d158),
+    diff_unique: hex(0x64d2ff),
+    diff_changed: hex(0xff9f0a),
+    on_signal: hex(0xffffff),
+    veil: hex(0x000000),
+    a_muted: 0.74,
+    a_subtle: 0.54,
+    a_disabled: 0.32,
+    a_line: 0.10,
+    a_line_strong: 0.18,
+    a_wash: 0.06,
+    a_wash_strong: 0.11,
+    a_signal_wash: 0.18,
+    a_selected: 0.24,
+    a_fill_disabled: 0.12,
+    ..DARK
+};
+
 /// Which dark theme is used.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -1049,6 +1105,8 @@ const PURE_SHADE: DarkShade = DarkShade {
 };
 
 static IS_DARK: AtomicBool = AtomicBool::new(false);
+/// Apple-style theme mode (macOS-inspired palettes, diffused shadows, solid-accent menu rows).
+static APPLE_STYLE: AtomicBool = AtomicBool::new(false);
 /// The dark theme's [`DarkStyle`], as its number.
 static DARK_STYLE: AtomicU8 = AtomicU8::new(DarkStyle::Black as u8);
 static MICA: AtomicBool = AtomicBool::new(false);
@@ -1108,6 +1166,17 @@ pub const ACCENT_PRESETS: [(&str, u32); 9] = [
     ("graphite", 0x69797e),
 ];
 
+/// Apple-style accent swatches (macOS System Accent Colors & colorful iMac hues).
+pub const APPLE_ACCENT_PRESETS: [(&str, u32); 7] = [
+    ("apple_blue", 0x007aff),
+    ("apple_purple", 0xaf52de),
+    ("apple_pink", 0xff2d55),
+    ("apple_orange", 0xff9500),
+    ("apple_green", 0x28cd41),
+    ("apple_teal", 0x00a3a3),
+    ("apple_graphite", 0x6e6e73),
+];
+
 /// Color of one hue strip cell (`hue` is the OKLCH angle).
 pub fn accent_from_hue(hue: f32) -> u32 {
     pack(in_gamut(0.62, 0.16, hue))
@@ -1115,18 +1184,20 @@ pub fn accent_from_hue(hue: f32) -> u32 {
 
 /// Sets the accent (`None` restores Arke orange). Returns whether it changed; windows must repaint if so.
 pub fn set_accent(color: Option<u32>) -> bool {
+    let light_pal = light_palette();
+    let dark_pal = dark_palette();
     let values = match color {
         None => [NO_ACCENT; 4],
         Some(rgb) => {
             let color = hex(rgb & 0x00ff_ffff);
-            let (light, on_light) = accent_for(color, &LIGHT);
-            let (dark, on_dark) = accent_for(color, dark_palette());
+            let (light, on_light) = accent_for(color, light_pal);
+            let (dark, on_dark) = accent_for(color, dark_pal);
             [pack(light), pack(on_light), pack(dark), pack(on_dark)]
         }
     };
     let strengths = |of: fn(&Palette) -> f32| match color {
         None => [NO_ACCENT; 2],
-        Some(_) => [(values[0], &LIGHT), (values[2], dark_palette())]
+        Some(_) => [(values[0], light_pal), (values[2], dark_pal)]
             .map(|(signal, palette)| wash_strength(hex(signal), palette, of(palette)).to_bits()),
     };
     for (slots, of) in [
@@ -1521,6 +1592,39 @@ pub fn is_dark() -> bool {
     IS_DARK.load(Ordering::Relaxed)
 }
 
+/// Enables or disables the Apple-style theme (macOS palettes, diffused shadows, solid-accent
+/// context menu highlights). Returns whether it changed.
+pub fn set_apple_style(on: bool) -> bool {
+    let changed = APPLE_STYLE.swap(on, Ordering::Relaxed) != on;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// Whether the Apple-style theme is enabled.
+pub fn apple_style() -> bool {
+    APPLE_STYLE.load(Ordering::Relaxed)
+}
+
+/// Corner radius of a menu row: tighter (6 px) in Apple style, standard (`r_8`) otherwise.
+pub fn menu_row_radius() -> Pixels {
+    if apple_style() {
+        scaled_px(6.)
+    } else {
+        r_8()
+    }
+}
+
+/// Horizontal inset of a menu separator: wider (10 px) in Apple style, standard (`s_8`) otherwise.
+pub fn menu_separator_inset() -> Pixels {
+    if apple_style() {
+        scaled_px(10.)
+    } else {
+        s_8()
+    }
+}
+
 /// Picks the dark theme's style. Returns whether it changed; set it before the accent and tint,
 /// which are worked out against the palette.
 pub fn set_dark_style(style: DarkStyle) -> bool {
@@ -1544,8 +1648,16 @@ pub fn pure_black() -> bool {
     is_dark() && dark_style() == DarkStyle::Pure
 }
 
+fn light_palette() -> &'static Palette {
+    if apple_style() { &APPLE_LIGHT } else { &LIGHT }
+}
+
 fn dark_palette() -> &'static Palette {
-    dark_style().palette()
+    if apple_style() && dark_style() != DarkStyle::Pure {
+        &APPLE_DARK
+    } else {
+        dark_style().palette()
+    }
 }
 
 fn dark_shade() -> &'static DarkShade {
@@ -1557,7 +1669,11 @@ fn dark_shade() -> &'static DarkShade {
 }
 
 fn p() -> &'static Palette {
-    if is_dark() { dark_palette() } else { &LIGHT }
+    if is_dark() {
+        dark_palette()
+    } else {
+        light_palette()
+    }
 }
 
 const fn alpha(c: Rgba, a: f32) -> Rgba {
@@ -2281,6 +2397,21 @@ const MENU_EDGE: f32 = 0.10;
 /// theme's edge is a [`light_edge`] (16%, sigma 1.5), between a tooltip's and a dialog's, under one
 /// drop (12%, 3 px down, sigma 10).
 pub fn elev_menu() -> Vec<BoxShadow> {
+    if apple_style() {
+        return if is_dark() {
+            vec![
+                drop_shadow(alpha(p().veil, 0.28), 2., 4.),
+                drop_shadow(alpha(p().veil, 0.45), 10., 18.),
+                inner_hairline(alpha(hex(0xffffff), 0.14)),
+            ]
+        } else {
+            vec![
+                drop_shadow(alpha(p().veil, 0.08), 1., 2.),
+                drop_shadow(alpha(p().veil, 0.16), 8., 16.),
+                inner_hairline(alpha(hex(0xffffff), 0.65)),
+            ]
+        };
+    }
     if is_dark() {
         vec![
             drop_shadow(alpha(p().veil, 0.22), 1., 2.),

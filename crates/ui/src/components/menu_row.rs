@@ -204,8 +204,9 @@ impl MenuRow {
         } = self;
         let enabled = !disabled;
         let selector = selector.unwrap_or_else(|| id.to_string());
-        let mark_column = marks.then(|| mark(checked, icon, icon_element, enabled));
+        let mark_column = marks.then(|| mark(checked, icon, icon_element, enabled, highlighted));
         let has_detail = detail.is_some();
+        let apple_lit = enabled && highlighted && theme::apple_style();
         let mut el = div()
             .id(id)
             .debug_selector(move || selector)
@@ -221,15 +222,34 @@ impl MenuRow {
             .flex_none()
             .items_center()
             .gap(theme::s_8())
-            .rounded(theme::r_8())
+            .rounded(theme::menu_row_radius())
             // A disabled row is grey even when it would delete: it can't.
             .when(disabled, |d| d.text_color(theme::text_disabled()))
-            .when(danger && enabled, |d| d.text_color(theme::danger()))
+            .when(apple_lit, |d| d.text_color(theme::on_signal()))
+            .when(danger && enabled && !apple_lit, |d| d.text_color(theme::danger()))
             .when(enabled, |d| {
                 d.cursor_pointer()
-                    .when(highlighted, |d| d.bg(theme::wash_strong()))
-                    .hover(|s| s.bg(theme::wash()))
-                    .active(|s| s.bg(theme::wash_strong()))
+                    .when(highlighted, |d| {
+                        if theme::apple_style() {
+                            d.bg(theme::signal())
+                        } else {
+                            d.bg(theme::wash_strong())
+                        }
+                    })
+                    .hover(|s| {
+                        if theme::apple_style() {
+                            s.bg(theme::signal()).text_color(theme::on_signal())
+                        } else {
+                            s.bg(theme::wash())
+                        }
+                    })
+                    .active(|s| {
+                        if theme::apple_style() {
+                            s.bg(theme::accent_pressed()).text_color(theme::on_signal())
+                        } else {
+                            s.bg(theme::wash_strong())
+                        }
+                    })
                     .when_some(on_click, |d, handler| {
                         d.on_click(move |event, window, cx| handler(event, window, cx))
                     })
@@ -249,18 +269,25 @@ impl MenuRow {
                         None => d.child(label),
                     }),
             )
-            .children(detail.map(|detail| detail_text(detail, enabled)))
-            .children(shortcut.map(|shortcut| shortcut_text(shortcut, enabled)))
+            .children(detail.map(|detail| detail_text(detail, enabled, apple_lit)))
+            .children(shortcut.map(|shortcut| shortcut_text(shortcut, enabled, apple_lit)))
             .children(trailing)
-            .children(submenu.map(|left| submenu_arrow(left, enabled)));
+            .children(submenu.map(|left| submenu_arrow(left, enabled, apple_lit)));
         el.style().refine(&refine);
         el
     }
 }
 
 /// The mark column: a check, or the row's icon.
-fn mark(checked: bool, icon: Option<Icon>, icon_element: Option<AnyElement>, enabled: bool) -> Div {
-    let glyph = move |icon: Icon| mark_glyph(icon, enabled);
+fn mark(
+    checked: bool,
+    icon: Option<Icon>,
+    icon_element: Option<AnyElement>,
+    enabled: bool,
+    highlighted: bool,
+) -> Div {
+    let apple_lit = enabled && highlighted && theme::apple_style();
+    let glyph = move |icon: Icon| mark_glyph(icon, enabled, apple_lit);
     div()
         .size(theme::icon())
         .flex_none()
@@ -287,39 +314,55 @@ fn quieter(color: gpui::Rgba, enabled: bool) -> gpui::Rgba {
 }
 
 /// An icon in the mark column.
-fn mark_glyph(icon: Icon, enabled: bool) -> gpui::Svg {
+fn mark_glyph(icon: Icon, enabled: bool, apple_lit: bool) -> gpui::Svg {
     svg()
         .path(icon.path())
         .size(theme::icon())
-        .text_color(quieter(theme::text_muted(), enabled))
+        .text_color(if apple_lit {
+            theme::on_signal()
+        } else {
+            quieter(theme::text_muted(), enabled)
+        })
 }
 
-fn detail_text(detail: SharedString, enabled: bool) -> Div {
+fn detail_text(detail: SharedString, enabled: bool, apple_lit: bool) -> Div {
     div()
         .min_w_0()
         .max_w(theme::width_for_text(320.))
         .truncate()
         .text_size(theme::fs_12())
-        .text_color(quieter(theme::text_muted(), enabled))
+        .text_color(if apple_lit {
+            theme::on_signal()
+        } else {
+            quieter(theme::text_muted(), enabled)
+        })
         .child(detail)
 }
 
-fn shortcut_text(shortcut: SharedString, enabled: bool) -> Div {
+fn shortcut_text(shortcut: SharedString, enabled: bool, apple_lit: bool) -> Div {
     div()
         .flex_none()
         .pl(theme::s_16())
         .text_size(theme::fs_12())
-        .text_color(quieter(theme::text_subtle(), enabled))
+        .text_color(if apple_lit {
+            theme::on_signal()
+        } else {
+            quieter(theme::text_subtle(), enabled)
+        })
         .child(shortcut)
 }
 
 /// The arrow of a row that opens a submenu, pointing left when it opens to the left.
-fn submenu_arrow(left: bool, enabled: bool) -> gpui::Svg {
+fn submenu_arrow(left: bool, enabled: bool, apple_lit: bool) -> gpui::Svg {
     svg()
         .path(Icon::ChevronRight.path())
         .size(theme::icon())
         .flex_none()
-        .text_color(quieter(theme::text_subtle(), enabled))
+        .text_color(if apple_lit {
+            theme::on_signal()
+        } else {
+            quieter(theme::text_subtle(), enabled)
+        })
         .when(left, |s| {
             s.with_transformation(Transformation::rotate(radians(std::f32::consts::PI)))
         })

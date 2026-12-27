@@ -455,6 +455,42 @@ settings.dark_style:
   uk: Темний стиль
   sk: Tmavý štýl
   cs: Tmavý styl
+settings.apple_style:
+  en: Apple style
+  zh-TW: 蘋果風格
+  zh-CN: 苹果风格
+settings.apple_style_desc:
+  en: "macOS-inspired palettes, diffused shadows, and solid-accent context menus"
+  zh-TW: "macOS 配色、柔和陰影與實心強調色右鍵選單"
+  zh-CN: "macOS 配色、柔和阴影与实心强调色右键菜单"
+accent.apple_blue:
+  en: Classic Blue
+  zh-TW: 晴空藍
+  zh-CN: 晴空蓝
+accent.apple_purple:
+  en: Iris Purple
+  zh-TW: 星雲紫
+  zh-CN: 星云紫
+accent.apple_pink:
+  en: Rose Pink
+  zh-TW: 珊瑚粉
+  zh-CN: 珊瑚粉
+accent.apple_orange:
+  en: Sunset Orange
+  zh-TW: 暖橙
+  zh-CN: 暖橙
+accent.apple_green:
+  en: Meadow Green
+  zh-TW: 森嶼綠
+  zh-CN: 森屿绿
+accent.apple_teal:
+  en: Sea Salt Teal
+  zh-TW: 海鹽青
+  zh-CN: 海盐青
+accent.apple_graphite:
+  en: Graphite
+  zh-TW: 石墨灰
+  zh-CN: 石墨灰
 settings.dark_style_note:
   en: "Used with Dark and System"
   zh-TW: "選深色或跟隨系統時套用"
